@@ -1,0 +1,53 @@
+{
+  "name": "TokenProxy — Chat + Nano Banana 3 Image Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tokenproxy.ru/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"google/gemini-3.8-flash\",\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Придумай короткий визуальный промпт для карточки товара: беспроводные наушники на тёмном камне\"}\n  ]\n}"
+      },
+      "id": "llm-prompt",
+      "name": "TokenProxy LLM (Prompt Writer)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tokenproxy.ru/api/v1/images/generations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"google/nano-banana-3\",\n  \"prompt\": \"{{ $json.choices[0].message.content }}\",\n  \"aspect_ratio\": \"1:1\",\n  \"image_resolution\": \"1K\"\n}"
+      },
+      "id": "image-gen",
+      "name": "TokenProxy Nano Banana 3 (Image)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "TokenProxy LLM (Prompt Writer)", "type": "main", "index": 0 }]]
+    },
+    "TokenProxy LLM (Prompt Writer)": {
+      "main": [[{ "node": "TokenProxy Nano Banana 3 (Image)", "type": "main", "index": 0 }]]
+    }
+  }
+}
